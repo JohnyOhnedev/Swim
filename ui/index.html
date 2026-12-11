@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swim Meet Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Scoreboard Header -->
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-title-row">
+        <div class="brand-logo">S</div>
+        <div>
+          <div class="brand-name">Swim Meet Pro</div>
+        </div>
+      </div>
+      <div class="brand-sub">
+        <span id="raceBadge" class="status-pill"><span class="dot"></span> READY</span>
+        <span id="padBadge" class="status-pill"><span class="dot"></span> TOUCHPAD: OFFLINE</span>
+        <span>Space: Start/Pause &bull; R: Stamp Selected &bull; 1-8: Lane Touch</span>
+      </div>
+    </div>
+
+    <div class="scoreboard-controls">
+      <div id="ledClock" class="led-clock mono">00:00.000</div>
+      <div class="clock-btn-group">
+        <button id="startBtn" class="btn btn-cyan" onclick="toggleStopwatch()">Start Race</button>
+        <div class="clock-sub-btns">
+          <button class="btn btn-sm btn-outline" style="background:#1e293b;color:#fff;border-color:#334155" onclick="resetStopwatch()">Reset</button>
+          <button class="btn btn-sm btn-outline" style="background:#f59e0b;color:#09090b;border-color:#f59e0b" onclick="stampSelected()">Stamp Selected</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- shadcn Segmented Tabs -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="swimmers" onclick="switchTab('swimmers')">Swimmers &amp; Times</button>
+      <button class="tab-btn" data-tab="pool" onclick="switchTab('pool')">Pool &amp; Touchpad Live</button>
+      <button class="tab-btn" data-tab="podium" onclick="switchTab('podium')">Podium &amp; Results</button>
+      <button class="tab-btn" data-tab="hardware" onclick="switchTab('hardware')">Touchpad Hardware</button>
+    </nav>
+
+    <!-- Tab 1: Swimmers & Times -->
+    <section id="tab-swimmers" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Competition Roster &amp; Official Times</div>
+            <div class="card-desc">Double-click any swimmer to enter or edit their time. Import or export CSV &amp; Excel files anytime.</div>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-outline btn-sm" onclick="importCsv()">Import CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="importExcel()">Import Excel</button>
+            <button class="btn btn-dark btn-sm" onclick="exportCsv()">Export CSV</button>
+            <button class="btn btn-excel btn-sm" onclick="exportExcel()">Export Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <input id="searchInput" class="input" type="text" placeholder="Search bib, name, or team..." oninput="renderSwimmers()" style="width:220px" />
+              <select id="filterEvent" class="select" onchange="renderSwimmers()"></select>
+              <select id="filterAge" class="select" onchange="renderSwimmers()"></select>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn btn-primary btn-sm" onclick="openModal(null)">+ Add Swimmer</button>
+              <button class="btn btn-outline btn-sm" onclick="editSelected()">Enter / Edit Time</button>
+              <button class="btn btn-outline btn-sm" onclick="stampSelected()">Stamp Clock</button>
+              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('Pending', true)">Clear</button>
+              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('DNS', false)">DNS</button>
+              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('DNF', false)">DNF</button>
+              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('DQ', false)">DQ</button>
+              <button class="btn btn-destructive btn-sm" onclick="deleteSelected()">Delete</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bib</th>
+                  <th>Swimmer</th>
+                  <th>Team / Club</th>
+                  <th>Category</th>
+                  <th>Event</th>
+                  <th>Heat</th>
+                  <th>Lane</th>
+                  <th>Official Time</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="swimmersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Pool & Touchpad Live -->
+    <section id="tab-pool" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar-group">
+            <select id="heatEvent" class="select" onchange="onHeatEventChange()"></select>
+            <select id="heatNum" class="select" onchange="renderPoolLanes()"></select>
+            <span class="card-desc" style="margin:0">Start the clock, then press keys 1–8 or click Touch as swimmers finish.</span>
+          </div>
+          <button class="btn btn-destructive btn-sm" onclick="resetHeatTimes()">Reset Heat Times</button>
+        </div>
+        <div class="card-body">
+          <div id="poolDeck" class="pool-deck"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Podium & Results -->
+    <section id="tab-podium" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar-group">
+            <select id="lbEvent" class="select" onchange="renderLeaderboard()"></select>
+            <select id="lbAge" class="select" onchange="renderLeaderboard()"></select>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-dark btn-sm" onclick="exportRankedCsv()">Export Ranked CSV</button>
+            <button class="btn btn-excel btn-sm" onclick="exportRankedExcel()">Export Ranked Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Event</th>
+                  <th>Category</th>
+                  <th>Bib</th>
+                  <th>Swimmer</th>
+                  <th>Team</th>
+                  <th>H / L</th>
+                  <th>Time</th>
+                  <th>Gap</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Touchpad Hardware -->
+    <section id="tab-hardware" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">USB / Serial Touchpad Console</div>
+              <div class="card-desc">Connect Arduino, RS-232/USB touchpad hubs, or timing consoles.</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <span class="form-label">COM Port</span>
+              <select id="comPort" class="select" style="flex:1"></select>
+              <button class="btn btn-outline btn-sm" onclick="scanPorts()">Scan</button>
+            </div>
+            <div class="form-row">
+              <span class="form-label">Baud Rate</span>
+              <select id="baudRate" class="select" style="flex:1">
+                <option value="9600">9600</option>
+                <option value="19200">19200</option>
+                <option value="38400">38400</option>
+                <option value="57600">57600</option>
+                <option value="115200">115200</option>
+              </select>
+            </div>
+            <button id="serialBtn" class="btn btn-primary" onclick="toggleSerial()" style="margin-top:6px">Connect Serial Touchpad</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Network UDP Gateway &amp; Rules</div>
+              <div class="card-desc">Receive START &amp; LANE:1..8 packets over Wi-Fi/Ethernet (ESP32/RPi).</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <span class="form-label">UDP Port</span>
+              <input id="udpPort" class="input" type="number" value="5005" style="width:120px" />
+            </div>
+            <div class="form-row">
+              <span class="form-label">Splash Lockout (ms)</span>
+              <input id="lockoutMs" class="input" type="number" value="2000" style="width:120px" onchange="updatePadSettings()" />
+              <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="overwriteTouch" type="checkbox" onchange="updatePadSettings()" />
+                Allow re-touch overwrite
+              </label>
+            </div>
+            <button id="udpBtn" class="btn btn-primary" onclick="toggleUdp()" style="margin-top:6px">Start UDP Listener</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Hardware Signal Simulator</div>
+            <div class="card-desc">Supported protocols: START | RESET | LANE:1..8 | L1..L8 | {"lane": 1}</div>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-cyan btn-sm" onclick="simulateSignal('START')">Sim Start Gun</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:1')">Pad L1</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:2')">Pad L2</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:3')">Pad L3</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:4')">Pad L4</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:5')">Pad L5</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:6')">Pad L6</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:7')">Pad L7</button>
+            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:8')">Pad L8</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="hwLog" class="hw-log mono"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Swimmer & Time Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div id="modalTitle" class="card-title">Enter / Edit Swimmer &amp; Time</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Bib / ID *</label>
+            <input id="fBib" class="input" type="text" placeholder="101" />
+          </div>
+          <div class="field">
+            <label>Swimmer Name *</label>
+            <input id="fName" class="input" type="text" placeholder="Aarav Sharma" />
+          </div>
+          <div class="field">
+            <label>Team / Club</label>
+            <input id="fTeam" class="input" type="text" placeholder="Dolphins SC" />
+          </div>
+          <div class="field">
+            <label>Category / Age Group</label>
+            <input id="fAge" class="input" type="text" placeholder="U14 Boys" />
+          </div>
+          <div class="field">
+            <label>Event / Stroke</label>
+            <input id="fEvent" class="input" type="text" placeholder="50m Freestyle" />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Heat #</label>
+              <input id="fHeat" class="input" type="number" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label>Lane #</label>
+              <input id="fLane" class="input" type="number" min="1" value="1" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="background:#f8fafc;padding:12px">
+          <div class="field">
+            <label>Official Time (MM : SS . cc)</label>
+            <div class="time-parts">
+              <input id="tMin" class="input mono" type="number" min="0" max="99" placeholder="MM" oninput="syncFromParts()" />
+              <span class="mono" style="font-weight:700">:</span>
+              <input id="tSec" class="input mono" type="number" min="0" max="59" placeholder="SS" oninput="syncFromParts()" />
+              <span class="mono" style="font-weight:700">.</span>
+              <input id="tCs" class="input mono" type="number" min="0" max="99" placeholder="cc" oninput="syncFromParts()" />
+              <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="clearModalTime()">Clear</button>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <label>Or type directly (e.g. 28.45 or 1:05.32)</label>
+            <input id="tQuick" class="input mono" type="text" placeholder="00:28.45" oninput="syncFromQuick()" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Status</label>
+          <select id="fStatus" class="select">
+            <option value="Pending">Pending</option>
+            <option value="Finished">Finished</option>
+            <option value="DNS">DNS</option>
+            <option value="DNF">DNF</option>
+            <option value="DQ">DQ</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveModal()">Save Swimmer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

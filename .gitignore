@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*$py.class
+swim_data.json
+.venv/
+venv/

@@ -11,6 +11,7 @@ from typing import Iterable, List, Optional, Tuple
 
 try:
     import openpyxl  # type: ignore
+    from openpyxl.styles import Alignment, Font, PatternFill  # type: ignore
 
     HAS_OPENPYXL = True
 except ImportError:
@@ -45,7 +46,7 @@ class Participant:
 
 
 def format_ms(ms: int) -> str:
-    """Format milliseconds as MM:SS.cc (centiseconds)."""
+    """Format milliseconds as MM:SS.cc (centiseconds, FINA/World Aquatics display)."""
     if ms < 0:
         ms = 0
     total_cs = ms // 10
@@ -54,6 +55,17 @@ def format_ms(ms: int) -> str:
     sec = total_sec % 60
     minutes = total_sec // 60
     return f"{minutes:02d}:{sec:02d}.{cs:02d}"
+
+
+def format_ms_precise(ms: int) -> str:
+    """Format milliseconds as MM:SS.mmm (thousandths precision)."""
+    if ms < 0:
+        ms = 0
+    milli = ms % 1000
+    total_sec = ms // 1000
+    sec = total_sec % 60
+    minutes = total_sec // 60
+    return f"{minutes:02d}:{sec:02d}.{milli:03d}"
 
 
 def parse_time_input(raw: str) -> Optional[int]:
@@ -226,14 +238,33 @@ def import_excel(path: Path) -> List[Participant]:
     return items
 
 
+def _style_worksheet(ws) -> None:
+    """Apply pool-themed header styling and auto-fit column widths."""
+    header_fill = PatternFill(start_color="0A2E5C", end_color="0A2E5C", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True, size=11)
+    for cell in ws[1]:
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    for col in ws.columns:
+        max_len = 0
+        col_letter = col[0].column_letter
+        for cell in col:
+            val_len = len(str(cell.value or ""))
+            if val_len > max_len:
+                max_len = val_len
+        ws.column_dimensions[col_letter].width = max(max_len + 4, 10)
+
+
 def export_excel(path: Path, participants: Iterable[Participant]) -> None:
-    """Export participants to an .xlsx Excel file (requires openpyxl)."""
+    """Export participants to a styled .xlsx Excel file (requires openpyxl)."""
     if not HAS_OPENPYXL:
         raise RuntimeError("openpyxl is not installed. Run: pip install openpyxl")
 
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Swim Results"
+    ws.title = "Swimmers & Times"
     headers = ["Bib", "Name", "Team", "Age Group", "Event", "Heat", "Lane", "Time", "Time (ms)", "Status"]
     ws.append(headers)
 
@@ -252,6 +283,60 @@ def export_excel(path: Path, participants: Iterable[Participant]) -> None:
                 p.status,
             ]
         )
+    _style_worksheet(ws)
+    wb.save(path)
+
+
+def export_ranked_csv(
+    path: Path,
+    participants: Iterable[Participant],
+    event_filter: str = "All",
+    age_group_filter: str = "All",
+) -> None:
+    """Export ranked leaderboard to CSV."""
+    ranked = compute_rankings(participants, event_filter, age_group_filter)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["Rank", "Event", "Age Group", "Bib", "Name", "Team", "Heat", "Lane", "Time", "Gap", "Status"])
+        for rank_str, p, gap_ms in ranked:
+            gap_str = "-" if gap_ms is None else ("0.00s" if gap_ms == 0 else f"+{gap_ms / 1000:.2f}s")
+            writer.writerow(
+                [rank_str, p.event, p.age_group, p.bib, p.name, p.team, p.heat, p.lane, p.formatted_time(), gap_str, p.status]
+            )
+
+
+def export_ranked_excel(
+    path: Path,
+    participants: Iterable[Participant],
+    event_filter: str = "All",
+    age_group_filter: str = "All",
+) -> None:
+    """Export ranked leaderboard to a styled .xlsx Excel file."""
+    if not HAS_OPENPYXL:
+        raise RuntimeError("openpyxl is not installed. Run: pip install openpyxl")
+
+    ranked = compute_rankings(participants, event_filter, age_group_filter)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Leaderboard"
+    ws.append(["Rank", "Event", "Age Group", "Bib", "Name", "Team", "Heat", "Lane", "Time", "Gap", "Status"])
+
+    podium_fills = {
+        "1": PatternFill(start_color="FFF3BF", end_color="FFF3BF", fill_type="solid"),
+        "2": PatternFill(start_color="E9ECEF", end_color="E9ECEF", fill_type="solid"),
+        "3": PatternFill(start_color="FFE8CC", end_color="FFE8CC", fill_type="solid"),
+    }
+
+    for rank_str, p, gap_ms in ranked:
+        gap_str = "-" if gap_ms is None else ("0.00s" if gap_ms == 0 else f"+{gap_ms / 1000:.2f}s")
+        ws.append(
+            [rank_str, p.event, p.age_group, p.bib, p.name, p.team, p.heat, p.lane, p.formatted_time(), gap_str, p.status]
+        )
+        if rank_str in podium_fills:
+            for cell in ws[ws.max_row]:
+                cell.fill = podium_fills[rank_str]
+
+    _style_worksheet(ws)
     wb.save(path)
 
 
