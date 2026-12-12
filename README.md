@@ -1,6 +1,6 @@
 ﻿<div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=wave&color=0:0b1220,55:0e7490,100:06b6d4&height=180&section=header&text=Swim%20Meet%20Pro&fontSize=46&fontColor=ffffff&fontAlignY=34&desc=Competition%20timing%20%7C%20Touchpads%20%7C%20Splits%20%7C%20Records&descAlignY=56&descSize=15&animation=fadeIn" alt="Swim Meet Pro" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=wave&color=0:0b1220,55:0e7490,100:06b6d4&height=184&section=header&text=Swim%20Meet%20Pro&fontSize=46&fontColor=ffffff&fontAlignY=34&desc=Competition%20timing%20%7C%20Touchpads%20%7C%20Splits%20%7C%20Records&descAlignY=56&descSize=15&animation=fadeIn" alt="Swim Meet Pro" width="100%"/>
 
 [![Typing SVG](https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&pause=900&color=0891B2&center=true&vCenter=true&width=640&lines=Hardware+touchpad+timing+%F0%9F%8F%8A;Splits+%E2%80%A2+Meet+records+%E2%80%A2+Team+standings;One-click+Windows+.exe+%E2%80%94+no+Python+needed)](https://github.com/JohnyOhnedev/Swim/releases/latest)
 
@@ -94,6 +94,6 @@ To rebuild the exe yourself, run `build_exe.bat` (requires Python 3.10+, produce
 
 <img src="https://raw.githubusercontent.com/JohnyOhnedev/JohnyOhnedev/main/dist/snake.svg" alt="Contribution snake"/>
 
-<img src="https://capsule-render.vercel.app/api?type=wave&color=0:06b6d4,55:0e7490,100:0b1220&height=100&section=footer&fontSize=13&fontColor=ffffff&animation=fadeIn&reversed=true" alt="" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=wave&color=0:06b6d4,55:0e7490,100:0b1220&height=104&section=footer&fontSize=13&fontColor=ffffff&animation=fadeIn&reversed=true" alt="" width="100%"/>
 
 </div>
