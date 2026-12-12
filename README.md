@@ -1,23 +1,27 @@
 # Swim Meet Pro
 
-A modern **shadcn/ui** styled Python desktop application for timing swimming competitions, capturing sub-millisecond hardware touchpad finishes, managing rosters, and exporting official results to CSV and Excel (`.xlsx`).
+A Python desktop application for timing swimming competitions, capturing hardware touchpad finishes, managing rosters, and exporting official results to CSV, Excel (`.xlsx`), and printable HTML.
 
 ## Highlights
 
-- **Modern shadcn/ui Desktop Interface**: Powered by `pywebview` (Edge WebView2) with a crisp zinc/slate + aquatic-cyan design system, tabular-nums LED race scoreboard, segmented tabs, and modal dialogs.
+- **Official timing-desk interface**: Powered by `pywebview` (Edge WebView2) — a flat, squared, black/white timing-console design (black scoreboard fascia with a red LED clock, joined rectangular tabs for Swimmers · Live lanes · Results · Hardware, ruled tables, and real lane-rope colours identifying lanes 1–8). Colour is functional only (red = live), motion is limited to status changes, and swimmer actions appear contextually on selection. Views repaint only when their data changes, so polling stays cheap. Opening `ui/index.html` in a browser runs a self-contained demo preview with sample data.
 - **Competition-Grade Timing**:
   - Live monotonic nanosecond-backed race clock (`00:00.000` display).
   - **Pool & Touchpad Live** view with lane cards (`Lane 1`–`Lane 8`), keyboard shortcuts (`Space` to Start/Pause, `R` to stamp selected swimmer, `1`–`8` for lane touches).
 - **Hardware Touchpad Integration**:
   - **USB / Serial (`pyserial`)**: Auto-scans COM ports for Arduino, RS-232/USB timing hubs (`9600`–`115200` baud).
-  - **Network UDP Gateway**: Listens on UDP port `5005` for ESP32 / Raspberry Pi / Ethernet pad controllers.
+  - **Network UDP + TCP Gateways**: UDP (`5005`) and persistent-connection TCP (`5006`) listeners for ESP32 / Raspberry Pi / Ethernet pad controllers, including `SPLIT` packets.
   - **Splash Lockout & Debounce**: Configurable start lockout window (default `2000ms`) and single-finish lock to prevent wave splashes from overwriting official times.
   - **Built-in Signal Simulator**: Test `START`, `RESET`, and `LANE:1`–`LANE:8` protocols (`START`, `LANE:3`, `L3`, `{"lane": 3}`).
 - **Foolproof Time Entry & Auto-Rankings**:
   - Structured `MM : SS . cc` inputs + quick text entry (`28.45` or `1:05.32`), plus `DNS`, `DNF`, and `DQ` status tracking.
-  - Automatic **Podium & Results** leaderboard grouped by Event and Category with tie handling and gap-to-leader calculation.
-- **CSV & Styled Excel Export**:
-  - Import/export full participant rosters and ranked leaderboards in `.csv` and `.xlsx` (styled headers, auto-sized columns, podium row colors).
+  - Automatic **Results** leaderboard grouped by Event and Category with tie handling (tied places split championship points), gap-to-leader, and team standings.
+  - Intermediate **splits** per lane (`Shift+1`–`Shift+0` or the Split button), **check-in** tracking, and **meet records** that flag new records automatically (`MR` badge, `-- new meet record!` on the touch).
+- **Meet-day safety nets**:
+  - **Undo/redo** (`Ctrl+Z` / `Ctrl+Shift+Z`) for every roster change, a persistent **audit log** (`swim_audit.log`), per-lane **calibration offsets** applied to hardware touches, **false-start recall**, and automatic roster backups before imports.
+  - **Meet setup** (name, date, 25/50 m pool, 6/8/10 lanes) stored in `meet_data.json` and printed on official documents.
+- **Exports for every desk**:
+  - Rosters, ranked leaderboards and team standings in `.csv`/`.xlsx`; a lane-by-lane **heat sheet** workbook for pool-deck recording; and a standalone **official results HTML** document to print or PDF from any browser.
 
 ## Project Structure
 
@@ -34,6 +38,21 @@ Swim/
     ├── styles.css            # Design tokens & component styles
     └── app.js                # Frontend state, 60fps clock & API bindings
 ```
+
+## How It Compares
+
+| Capability | Swim Meet Pro | Omega ARES / Colorado Systems (pro timing) | Hy-Tek Meet Manager / SwimTopia (meet management) |
+| --- | --- | --- | --- |
+| Race clock + touchpad capture | ✅ Serial + UDP + TCP, simulator, splash lockout, lane offsets | ✅ Certified consoles, ISB/backup buttons | ➖ Via timing hardware / mobile timers |
+| Finish times to centiseconds | ✅ + manual splits | ✅ (also reaction times, auto splits) | ✅ Manual/multiple-timer entry averages |
+| Roster import/export (CSV/Excel) | ✅ (incl. real Excel time cells) | ✅ | ✅ |
+| Ranked results, ties, gaps, team scoring, records | ✅ All, with tie-split points | ✅ | ✅ |
+| Meet setup, heat sheets, printing | ✅ Meet name/pool/lanes, heat-sheet workbook, printable official results (no seeding draw) | ➖ | ✅ Core purpose of both |
+| Undo, audit trail, false-start recall | ✅ | ✅ | ⚠️ Varies |
+| Entries, payments, live web results, cloud sync | ❌ Local desktop app only | ❌ | ✅ SwimTopia; ➖ Meet Manager desktop |
+| Cost / hardware needed | Free, works with DIY Arduino/ESP32 pads | Five-figure certified systems | Subscription/desktop licence |
+
+**Known limitations:** no reaction-time measurement or backup-button adjudication (needs certified start hardware); no automatic seeding draw — events/categories remain free text (a typo creates a separate filter group); no relay-exchange (takeover) timing; no cloud/online entries or live web results. Physical serial hardware could not be tested in development; the UDP **and** TCP paths were verified end-to-end on loopback (including `SPLIT` packets), and the serial message parser by unit tests.
 
 ## Setup & Running
 

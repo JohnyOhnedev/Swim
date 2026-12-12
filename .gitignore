@@ -2,5 +2,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 swim_data.json
+swim_data.bak.json
+meet_data.json
+swim_audit.log
 .venv/
 venv/

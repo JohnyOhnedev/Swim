@@ -28,7 +28,8 @@ except ImportError:
 
 
 _LANE_PATTERNS = (
-    re.compile(r"(?:LANE|PAD|CH|L|P|T)\s*[:=#-]?\s*(\d{1,2})", re.IGNORECASE),
+    # Negative lookbehind stops false hits inside words ("CAT5", "LAP 2").
+    re.compile(r"(?<![A-Z])(?:LANE|PAD|CH|L|P|T)\s*[:=#-]?\s*(\d{1,2})\b", re.IGNORECASE),
     re.compile(r"^\s*([1-8])\s*$"),
 )
 
@@ -74,6 +75,10 @@ def parse_hardware_message(raw: str) -> Optional[dict]:
                     return {"kind": "START", "lane": None}
                 if ev in ("RESET", "CLEAR"):
                     return {"kind": "RESET", "lane": None}
+                if ev == "SPLIT" and "lane" in obj:
+                    lane = int(obj["lane"])
+                    if 1 <= lane <= 10:
+                        return {"kind": "SPLIT", "lane": lane}
                 if "lane" in obj:
                     lane = int(obj["lane"])
                     if 1 <= lane <= 10:
@@ -86,6 +91,12 @@ def parse_hardware_message(raw: str) -> Optional[dict]:
         return {"kind": "START", "lane": None}
     if upper in ("RESET", "CLEAR", "RST"):
         return {"kind": "RESET", "lane": None}
+
+    m = re.match(r"(?:SPLIT|S)\s*[:=#-]?\s*(\d{1,2})\b", upper)
+    if m:
+        lane = int(m.group(1))
+        if 1 <= lane <= 10:
+            return {"kind": "SPLIT", "lane": lane}
 
     for pat in _LANE_PATTERNS:
         m = pat.search(text)
@@ -112,6 +123,10 @@ class TouchpadManager:
         self.net_connected = False
         self.serial_label = "Disconnected"
         self.net_label = "Disconnected"
+        self.tcp_connected = False
+        self.tcp_label = "Disconnected"
+        self._tcp_sock: Optional[socket.socket] = None
+        self._tcp_clients: list = []
 
     def connect_serial(self, port: str, baudrate: int = 9600) -> None:
         """Open a serial connection to a USB/COM touchpad controller."""
@@ -176,6 +191,10 @@ class TouchpadManager:
                         )
                     )
                 break
+        # Loop exited (disconnect or error): don't keep claiming "connected".
+        if self._serial_conn is conn and not stop_flag.is_set():
+            self.serial_connected = False
+            self.serial_label = "Disconnected"
 
     def start_udp_listener(self, host: str = "0.0.0.0", port: int = 5005) -> None:
         """Start a UDP socket listener for networked touchpad controllers."""
@@ -242,6 +261,83 @@ class TouchpadManager:
                     )
                 break
 
+    def start_tcp_listener(self, host: str = "0.0.0.0", port: int = 5006) -> None:
+        """Start a TCP server for networked touchpad controllers (persistent connections)."""
+        self.stop_tcp()
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((host, port))
+        sock.listen(4)
+        sock.settimeout(0.3)
+        self._tcp_sock = sock
+        self.tcp_connected = True
+        self.tcp_label = f"TCP :{port}"
+        stop_flag = threading.Event()
+        self._tcp_stop = stop_flag
+        self._tcp_thread = threading.Thread(target=self._tcp_loop, args=(sock, stop_flag, port), daemon=True)
+        self._tcp_thread.start()
+
+    def stop_tcp(self) -> None:
+        if hasattr(self, "_tcp_stop"):
+            self._tcp_stop.set()
+        for c in list(self._tcp_clients):
+            try:
+                c.close()
+            except Exception:
+                pass
+        self._tcp_clients = []
+        if self._tcp_sock is not None:
+            try:
+                self._tcp_sock.close()
+            except Exception:
+                pass
+            self._tcp_sock = None
+        self.tcp_connected = False
+        self.tcp_label = "Disconnected"
+
+    def _tcp_loop(self, sock, stop_flag, port) -> None:
+        while not stop_flag.is_set():
+            try:
+                conn, addr = sock.accept()
+            except socket.timeout:
+                continue
+            except Exception:
+                break
+            self._tcp_clients.append(conn)
+            threading.Thread(target=self._tcp_client, args=(conn, stop_flag, addr, port), daemon=True).start()
+
+    def _tcp_client(self, conn, stop_flag, addr, port) -> None:
+        buf = b""
+        try:
+            conn.settimeout(0.3)
+            while not stop_flag.is_set():
+                try:
+                    chunk = conn.recv(1024)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    break
+                buf += chunk
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
+                    text = line.decode("utf-8", errors="replace").strip()
+                    if not text:
+                        continue
+                    parsed = parse_hardware_message(text)
+                    if parsed:
+                        self.events.put(TouchpadEvent(kind=parsed["kind"], lane=parsed["lane"],
+                                                      timestamp_ns=time.perf_counter_ns(), raw_message=text,
+                                                      source=f"TCP {addr[0]}:{addr[1]}"))
+        except Exception:
+            pass
+        finally:
+            if conn in self._tcp_clients:
+                self._tcp_clients.remove(conn)
+            try:
+                conn.close()
+            except Exception:
+                pass
+
     def simulate_signal(self, raw: str) -> None:
         """Inject a simulated hardware packet (for testing pad wiring/logic)."""
         ts_ns = time.perf_counter_ns()
@@ -261,3 +357,4 @@ class TouchpadManager:
         """Cleanly shut down all hardware listeners."""
         self.disconnect_serial()
         self.stop_network()
+        self.stop_tcp()

@@ -7,311 +7,214 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Scoreboard Header -->
   <header class="topbar">
-    <div class="brand-area">
-      <div class="brand-title-row">
-        <div class="brand-logo">S</div>
-        <div>
-          <div class="brand-name">Swim Meet Pro</div>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">S</div>
+      <div>
+        <div class="brand-name">Swim Meet Pro</div>
+        <div class="brand-sub">
+          <span id="meetLabel" class="pill" hidden></span>
+          <span id="raceBadge" class="pill"><span class="dot"></span>READY</span>
+          <span id="padBadge" class="pill"><span class="dot"></span>Touchpad offline</span>
+          <span class="hints"><kbd>Space</kbd> start · <kbd>R</kbd> stamp · <kbd>1–8</kbd> touch</span>
         </div>
-      </div>
-      <div class="brand-sub">
-        <span id="raceBadge" class="status-pill"><span class="dot"></span> READY</span>
-        <span id="padBadge" class="status-pill"><span class="dot"></span> TOUCHPAD: OFFLINE</span>
-        <span>Space: Start/Pause &bull; R: Stamp Selected &bull; 1-8: Lane Touch</span>
       </div>
     </div>
 
-    <div class="scoreboard-controls">
-      <div id="ledClock" class="led-clock mono">00:00.000</div>
-      <div class="clock-btn-group">
-        <button id="startBtn" class="btn btn-cyan" onclick="toggleStopwatch()">Start Race</button>
-        <div class="clock-sub-btns">
-          <button class="btn btn-sm btn-outline" style="background:#1e293b;color:#fff;border-color:#334155" onclick="resetStopwatch()">Reset</button>
-          <button class="btn btn-sm btn-outline" style="background:#f59e0b;color:#09090b;border-color:#f59e0b" onclick="stampSelected()">Stamp Selected</button>
-        </div>
+    <div class="clockbox">
+      <div id="ledClock" class="led mono" aria-live="off">00:00.000</div>
+      <div class="clock-actions">
+        <button id="startBtn" class="btn btn-cyan" data-act="toggle-clock">▶ Start race</button>
+        <button class="btn btn-glass" data-act="reset-clock" title="Reset clock">Reset</button>
+        <button class="btn btn-glass" data-act="stamp-selected" title="Stamp selected swimmer (R)">Stamp</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- shadcn Segmented Tabs -->
-    <nav class="tabs-bar" role="tablist">
-      <button class="tab-btn active" data-tab="swimmers" onclick="switchTab('swimmers')">Swimmers &amp; Times</button>
-      <button class="tab-btn" data-tab="pool" onclick="switchTab('pool')">Pool &amp; Touchpad Live</button>
-      <button class="tab-btn" data-tab="podium" onclick="switchTab('podium')">Podium &amp; Results</button>
-      <button class="tab-btn" data-tab="hardware" onclick="switchTab('hardware')">Touchpad Hardware</button>
+    <nav class="tabs" role="tablist"><span id="tabPill" class="tab-pill"></span>
+      <button class="tab-btn active" data-tab="swimmers" data-act="tab" data-tab-name="swimmers">Swimmers</button>
+      <button class="tab-btn" data-tab="pool" data-act="tab" data-tab-name="pool">Live lanes</button>
+      <button class="tab-btn" data-tab="podium" data-act="tab" data-tab-name="podium">Results</button>
+      <button class="tab-btn" data-tab="hardware" data-act="tab" data-tab-name="hardware">Hardware</button>
     </nav>
 
-    <!-- Tab 1: Swimmers & Times -->
+    <!-- Swimmers -->
     <section id="tab-swimmers" class="tab-panel active">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Competition Roster &amp; Official Times</div>
-            <div class="card-desc">Double-click any swimmer to enter or edit their time. Import or export CSV &amp; Excel files anytime.</div>
-          </div>
-          <div class="toolbar-group">
-            <button class="btn btn-outline btn-sm" onclick="importCsv()">Import CSV</button>
-            <button class="btn btn-outline btn-sm" onclick="importExcel()">Import Excel</button>
-            <button class="btn btn-dark btn-sm" onclick="exportCsv()">Export CSV</button>
-            <button class="btn btn-excel btn-sm" onclick="exportExcel()">Export Excel (.xlsx)</button>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="toolbar">
-            <div class="toolbar-group">
-              <input id="searchInput" class="input" type="text" placeholder="Search bib, name, or team..." oninput="renderSwimmers()" style="width:220px" />
-              <select id="filterEvent" class="select" onchange="renderSwimmers()"></select>
-              <select id="filterAge" class="select" onchange="renderSwimmers()"></select>
-            </div>
-            <div class="toolbar-group">
-              <button class="btn btn-primary btn-sm" onclick="openModal(null)">+ Add Swimmer</button>
-              <button class="btn btn-outline btn-sm" onclick="editSelected()">Enter / Edit Time</button>
-              <button class="btn btn-outline btn-sm" onclick="stampSelected()">Stamp Clock</button>
-              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('Pending', true)">Clear</button>
-              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('DNS', false)">DNS</button>
-              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('DNF', false)">DNF</button>
-              <button class="btn btn-ghost btn-sm" onclick="setSelectedStatus('DQ', false)">DQ</button>
-              <button class="btn btn-destructive btn-sm" onclick="deleteSelected()">Delete</button>
-            </div>
-          </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-num mono" id="statTotal">0</span><span class="stat-label">Swimmers</span></div>
+        <div class="stat"><span class="stat-num mono ok" id="statFinished">0</span><span class="stat-label">Finished</span></div>
+        <div class="stat"><span class="stat-num mono wait" id="statPending">0</span><span class="stat-label">Waiting</span></div>
+      </div>
 
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Bib</th>
-                  <th>Swimmer</th>
-                  <th>Team / Club</th>
-                  <th>Category</th>
-                  <th>Event</th>
-                  <th>Heat</th>
-                  <th>Lane</th>
-                  <th>Official Time</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="swimmersBody"></tbody>
-            </table>
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Roster</h2><p>Click a swimmer to select · double-click to edit</p></div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" data-act="import-csv">Import CSV</button>
+            <button class="btn btn-outline btn-sm" data-act="import-xlsx">Import Excel</button>
+            <button class="btn btn-outline btn-sm" data-act="export-csv">Export CSV</button>
+            <button class="btn btn-excel btn-sm" data-act="export-xlsx">Export Excel</button>
           </div>
         </div>
+        <div class="toolbar">
+          <label class="search">⌕<input id="searchInput" type="text" placeholder="Search name, bib or team…" autocomplete="off"></label>
+          <select id="filterEvent" class="select"></select>
+          <select id="filterAge" class="select"></select>
+          <span class="spacer"></span>
+          <button id="undoBtn" class="btn btn-sm" data-act="undo" title="Undo (Ctrl+Z)">Undo</button>
+          <button id="redoBtn" class="btn btn-sm" data-act="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+          <button class="btn btn-primary btn-sm" data-act="add">+ Add swimmer</button>
+        </div>
+        <div id="selectedBar" class="selected-bar" hidden>
+          <strong id="selectedName"></strong><span id="selectedMeta" class="muted"></span>
+          <span class="spacer"></span>
+          <button class="btn btn-cyan btn-sm" data-act="stamp-selected">Stamp time</button>
+          <button class="btn btn-outline btn-sm" data-act="checkin">Check in</button>
+          <button class="btn btn-outline btn-sm" data-act="edit-selected">Edit</button>
+          <div class="seg" role="group" aria-label="Status">
+            <button data-act="status" data-status="Pending" data-clear="1">Clear</button>
+            <button data-act="status" data-status="DNS">DNS</button>
+            <button data-act="status" data-status="DNF">DNF</button>
+            <button data-act="status" data-status="DQ">DQ</button>
+          </div>
+          <button class="btn btn-danger btn-sm" data-act="delete-selected">Delete</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Bib</th><th>Swimmer</th><th>Team</th><th>Category</th><th>Event</th><th>Heat</th><th>Lane</th><th>Time</th><th>Splits</th><th>Status</th></tr></thead>
+          <tbody id="swimmersBody"></tbody>
+        </table></div>
       </div>
     </section>
 
-    <!-- Tab 2: Pool & Touchpad Live -->
+    <!-- Live -->
     <section id="tab-pool" class="tab-panel">
       <div class="card">
-        <div class="card-header">
-          <div class="toolbar-group">
-            <select id="heatEvent" class="select" onchange="onHeatEventChange()"></select>
-            <select id="heatNum" class="select" onchange="renderPoolLanes()"></select>
-            <span class="card-desc" style="margin:0">Start the clock, then press keys 1–8 or click Touch as swimmers finish.</span>
+        <div class="card-head">
+          <div class="row">
+            <select id="heatEvent" class="select"></select>
+            <select id="heatNum" class="select"></select>
+            <span class="muted">Start the clock, then tap <strong>Touch</strong> or press <kbd>1</kbd>–<kbd>8</kbd></span>
           </div>
-          <button class="btn btn-destructive btn-sm" onclick="resetHeatTimes()">Reset Heat Times</button>
+          <div class="row">
+            <button class="btn btn-sm" data-act="export-heat-sheet">Heat sheet</button>
+            <button class="btn btn-danger btn-sm" data-act="false-start">False start</button>
+            <button class="btn btn-danger btn-sm" data-act="reset-heat">Reset heat</button>
+          </div>
         </div>
-        <div class="card-body">
-          <div id="poolDeck" class="pool-deck"></div>
-        </div>
+        <div id="poolDeck" class="pool-deck"></div>
       </div>
     </section>
 
-    <!-- Tab 3: Podium & Results -->
+    <!-- Results -->
     <section id="tab-podium" class="tab-panel">
       <div class="card">
-        <div class="card-header">
-          <div class="toolbar-group">
-            <select id="lbEvent" class="select" onchange="renderLeaderboard()"></select>
-            <select id="lbAge" class="select" onchange="renderLeaderboard()"></select>
-          </div>
-          <div class="toolbar-group">
-            <button class="btn btn-dark btn-sm" onclick="exportRankedCsv()">Export Ranked CSV</button>
-            <button class="btn btn-excel btn-sm" onclick="exportRankedExcel()">Export Ranked Excel (.xlsx)</button>
+        <div class="card-head">
+          <div class="row"><select id="lbEvent" class="select"></select><select id="lbAge" class="select"></select></div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" data-act="export-results-html">Print results</button>
+            <button class="btn btn-outline btn-sm" data-act="export-ranked-csv">Ranked CSV</button>
+            <button class="btn btn-excel btn-sm" data-act="export-ranked-xlsx">Ranked Excel</button>
           </div>
         </div>
-        <div class="card-body">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Rank</th>
-                  <th>Event</th>
-                  <th>Category</th>
-                  <th>Bib</th>
-                  <th>Swimmer</th>
-                  <th>Team</th>
-                  <th>H / L</th>
-                  <th>Time</th>
-                  <th>Gap</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="leaderboardBody"></tbody>
-            </table>
-          </div>
-        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Rank</th><th>Event</th><th>Category</th><th>Bib</th><th>Swimmer</th><th>Team</th><th>H / L</th><th>Time</th><th>Gap</th><th>Status</th></tr></thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><div><h2>Team standings</h2><p>Championship points: 9-7-6-5-4-3-2-1, ties split places</p></div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" data-act="export-standings-csv">Standings CSV</button>
+            <button class="btn btn-outline btn-sm" data-act="export-standings-xlsx">Standings Excel</button>
+          </div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Place</th><th>Team</th><th>Points</th><th>Gold</th><th>Silver</th><th>Bronze</th></tr></thead>
+          <tbody id="standingsBody"></tbody>
+        </table></div>
       </div>
     </section>
 
-    <!-- Tab 4: Touchpad Hardware -->
+    <!-- Hardware -->
     <section id="tab-hardware" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">USB / Serial Touchpad Console</div>
-              <div class="card-desc">Connect Arduino, RS-232/USB touchpad hubs, or timing consoles.</div>
-            </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><div><h2>Meet setup</h2><p>Name, pool and records used on exports and results</p></div>
+          <button class="btn btn-primary btn-sm" data-act="save-meet">Save meet</button></div>
+        <div class="card-body">
+          <div class="meet-grid">
+            <label class="field-row"><span>Name</span><input id="meetName" class="input grow" type="text" placeholder="Spring Invitational"></label>
+            <label class="field-row"><span>Date</span><input id="meetDate" class="input grow" type="date"></label>
+            <label class="field-row"><span>Pool</span><select id="meetPool" class="select grow"><option value="25">25 m</option><option value="50">50 m</option></select></label>
+            <label class="field-row"><span>Lanes</span><select id="meetLanes" class="select grow"><option>6</option><option>8</option><option>10</option></select></label>
           </div>
-          <div class="card-body">
-            <div class="form-row">
-              <span class="form-label">COM Port</span>
-              <select id="comPort" class="select" style="flex:1"></select>
-              <button class="btn btn-outline btn-sm" onclick="scanPorts()">Scan</button>
-            </div>
-            <div class="form-row">
-              <span class="form-label">Baud Rate</span>
-              <select id="baudRate" class="select" style="flex:1">
-                <option value="9600">9600</option>
-                <option value="19200">19200</option>
-                <option value="38400">38400</option>
-                <option value="57600">57600</option>
-                <option value="115200">115200</option>
-              </select>
-            </div>
-            <button id="serialBtn" class="btn btn-primary" onclick="toggleSerial()" style="margin-top:6px">Connect Serial Touchpad</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Network UDP Gateway &amp; Rules</div>
-              <div class="card-desc">Receive START &amp; LANE:1..8 packets over Wi-Fi/Ethernet (ESP32/RPi).</div>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="form-row">
-              <span class="form-label">UDP Port</span>
-              <input id="udpPort" class="input" type="number" value="5005" style="width:120px" />
-            </div>
-            <div class="form-row">
-              <span class="form-label">Splash Lockout (ms)</span>
-              <input id="lockoutMs" class="input" type="number" value="2000" style="width:120px" onchange="updatePadSettings()" />
-              <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer">
-                <input id="overwriteTouch" type="checkbox" onchange="updatePadSettings()" />
-                Allow re-touch overwrite
-              </label>
-            </div>
-            <button id="udpBtn" class="btn btn-primary" onclick="toggleUdp()" style="margin-top:6px">Start UDP Listener</button>
-          </div>
+          <label class="check"><input id="meetCheckin" type="checkbox"> Require check-in before a lane is armed</label>
+          <label class="field-row" style="align-items:flex-start"><span style="padding-top:8px">Records</span>
+            <textarea id="recordsText" class="input grow" rows="3" placeholder="One per line: 50m Freestyle | U14 Boys | 28.45 | Aarav Sharma"></textarea></label>
+          <div><div class="mini-label">Lane calibration offsets (ms added to hardware touches)</div><div id="laneOffsets" class="row"></div></div>
         </div>
       </div>
-
-      <div class="card" style="margin-bottom:16px">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Hardware Signal Simulator</div>
-            <div class="card-desc">Supported protocols: START | RESET | LANE:1..8 | L1..L8 | {"lane": 1}</div>
-          </div>
-          <div class="toolbar-group">
-            <button class="btn btn-cyan btn-sm" onclick="simulateSignal('START')">Sim Start Gun</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:1')">Pad L1</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:2')">Pad L2</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:3')">Pad L3</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:4')">Pad L4</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:5')">Pad L5</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:6')">Pad L6</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:7')">Pad L7</button>
-            <button class="btn btn-outline btn-sm" onclick="simulateSignal('LANE:8')">Pad L8</button>
-          </div>
-        </div>
+      <div class="grid2">
+        <div class="card"><div class="card-head"><div><h2>Serial touchpad</h2><p>Arduino / USB timing hub</p></div></div>
+          <div class="card-body">
+            <label class="field-row"><span>Port</span><select id="comPort" class="select grow"></select><button class="btn btn-outline btn-sm" data-act="scan">Scan</button></label>
+            <label class="field-row"><span>Baud</span><select id="baudRate" class="select grow"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
+            <button id="serialBtn" class="btn btn-primary" data-act="toggle-serial">Connect serial</button>
+          </div></div>
+        <div class="card"><div class="card-head"><div><h2>Network &amp; rules</h2><p>UDP/TCP gateway for ESP32 / Raspberry Pi</p></div></div>
+          <div class="card-body">
+            <label class="field-row"><span>UDP port</span><input id="udpPort" class="input" type="number" value="5005"></label>
+            <label class="field-row"><span>TCP port</span><input id="tcpPort" class="input" type="number" value="5006"></label>
+            <label class="field-row"><span>Lockout (ms)</span><input id="lockoutMs" class="input" type="number" value="2000"></label>
+            <label class="check"><input id="overwriteTouch" type="checkbox"> Allow a re-touch to overwrite a finish</label>
+            <div class="row">
+              <button id="udpBtn" class="btn btn-primary" data-act="toggle-udp">Start UDP listener</button>
+              <button id="tcpBtn" class="btn btn-primary" data-act="toggle-tcp">Start TCP listener</button>
+            </div>
+          </div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Simulator</h2><p>Try the pads without hardware</p></div>
+          <button class="btn btn-cyan btn-sm" data-act="sim" data-signal="START">Start gun</button></div>
         <div class="card-body">
+          <div class="pad-grid" id="padGrid"></div>
           <div id="hwLog" class="hw-log mono"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Add / Edit Swimmer & Time Modal -->
+  <!-- Modal -->
   <div id="modalBackdrop" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-header">
-        <div id="modalTitle" class="card-title">Enter / Edit Swimmer &amp; Time</div>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
-      </div>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3 id="modalTitle">Swimmer</h3><button class="icon-btn" data-act="close-modal" aria-label="Close">✕</button></div>
       <div class="modal-body">
-        <div class="form-grid-2">
-          <div class="field">
-            <label>Bib / ID *</label>
-            <input id="fBib" class="input" type="text" placeholder="101" />
-          </div>
-          <div class="field">
-            <label>Swimmer Name *</label>
-            <input id="fName" class="input" type="text" placeholder="Aarav Sharma" />
-          </div>
-          <div class="field">
-            <label>Team / Club</label>
-            <input id="fTeam" class="input" type="text" placeholder="Dolphins SC" />
-          </div>
-          <div class="field">
-            <label>Category / Age Group</label>
-            <input id="fAge" class="input" type="text" placeholder="U14 Boys" />
-          </div>
-          <div class="field">
-            <label>Event / Stroke</label>
-            <input id="fEvent" class="input" type="text" placeholder="50m Freestyle" />
-          </div>
-          <div class="form-grid-2">
-            <div class="field">
-              <label>Heat #</label>
-              <input id="fHeat" class="input" type="number" min="1" value="1" />
-            </div>
-            <div class="field">
-              <label>Lane #</label>
-              <input id="fLane" class="input" type="number" min="1" value="1" />
-            </div>
-          </div>
+        <div class="form2">
+          <label>Bib / ID *<input id="fBib" class="input" placeholder="101"></label>
+          <label>Name *<input id="fName" class="input" placeholder="Aarav Sharma"></label>
+          <label>Team<input id="fTeam" class="input" placeholder="Dolphins SC"></label>
+          <label>Category<input id="fAge" class="input" placeholder="U14 Boys"></label>
+          <label>Event<input id="fEvent" class="input" placeholder="50m Freestyle"></label>
+          <label>Status<select id="fStatus" class="select"><option>Pending</option><option>Finished</option><option>DNS</option><option>DNF</option><option>DQ</option></select></label>
+          <label>Heat<input id="fHeat" class="input" type="number" min="1" value="1"></label>
+          <label>Lane<input id="fLane" class="input" type="number" min="1" value="1"></label>
         </div>
-
-        <div class="card" style="background:#f8fafc;padding:12px">
-          <div class="field">
-            <label>Official Time (MM : SS . cc)</label>
-            <div class="time-parts">
-              <input id="tMin" class="input mono" type="number" min="0" max="99" placeholder="MM" oninput="syncFromParts()" />
-              <span class="mono" style="font-weight:700">:</span>
-              <input id="tSec" class="input mono" type="number" min="0" max="59" placeholder="SS" oninput="syncFromParts()" />
-              <span class="mono" style="font-weight:700">.</span>
-              <input id="tCs" class="input mono" type="number" min="0" max="99" placeholder="cc" oninput="syncFromParts()" />
-              <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="clearModalTime()">Clear</button>
-            </div>
+        <div class="time-box">
+          <label>Official time <span class="muted">— type it, or use the parts</span></label>
+          <input id="tQuick" class="input mono time-quick" type="text" placeholder="28.45  or  1:05.32">
+          <div class="time-parts mono">
+            <input id="tMin" class="input" type="number" min="0" placeholder="MM"><span>:</span>
+            <input id="tSec" class="input" type="number" min="0" max="59" placeholder="SS"><span>.</span>
+            <input id="tCs" class="input" type="number" min="0" max="99" placeholder="cc">
+            <button class="btn btn-outline btn-sm" data-act="clear-time">Clear</button>
+            <button class="btn btn-glass-dark btn-sm" data-act="stamp-modal" title="Use the running clock">Use clock</button>
           </div>
-          <div class="field" style="margin-top:8px">
-            <label>Or type directly (e.g. 28.45 or 1:05.32)</label>
-            <input id="tQuick" class="input mono" type="text" placeholder="00:28.45" oninput="syncFromQuick()" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Status</label>
-          <select id="fStatus" class="select">
-            <option value="Pending">Pending</option>
-            <option value="Finished">Finished</option>
-            <option value="DNS">DNS</option>
-            <option value="DNF">DNF</option>
-            <option value="DQ">DQ</option>
-          </select>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="saveModal()">Save Swimmer</button>
-      </div>
+      <div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="save-modal">Save swimmer</button></div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status"></div>
   <script src="app.js"></script>
 </body>
 </html>
