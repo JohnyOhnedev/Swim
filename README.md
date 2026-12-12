@@ -92,8 +92,6 @@ To rebuild the exe yourself, run `build_exe.bat` (requires Python 3.10+, produce
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/JohnyOhnedev/JohnyOhnedev/main/dist/snake.svg" alt="Contribution snake"/>
-
 <img src="https://capsule-render.vercel.app/api?type=wave&color=0:06b6d4,55:0e7490,100:0b1220&height=104&section=footer&fontSize=13&fontColor=ffffff&animation=fadeIn&reversed=true" alt="" width="100%"/>
 
 </div>
