@@ -54,7 +54,13 @@ Swim/
 
 **Known limitations:** no reaction-time measurement or backup-button adjudication (needs certified start hardware); no automatic seeding draw — events/categories remain free text (a typo creates a separate filter group); no relay-exchange (takeover) timing; no cloud/online entries or live web results. Physical serial hardware could not be tested in development; the UDP **and** TCP paths were verified end-to-end on loopback (including `SPLIT` packets), and the serial message parser by unit tests.
 
-## Setup & Running
+## Download (no Python needed)
+
+Grab **`SwimMeetPro.exe`** from the [latest GitHub Release](https://github.com/JohnyOhnedev/Swim/releases/latest), put it in any folder, and double-click. Windows 10/11 with Microsoft Edge WebView2 (preinstalled on Windows 11) is all it needs. Your meet data (`swim_data.json`, `meet_data.json`, `swim_audit.log`) is created beside the exe, so keep the exe in a folder you won't delete. Windows SmartScreen may warn about an unsigned binary — choose **More info → Run anyway**.
+
+To rebuild the exe yourself, run `build_exe.bat` (requires Python 3.10+, produces `dist\SwimMeetPro.exe`).
+
+## Setup & Running (from source)
 
 1. **Install Python 3.10+** (Windows)
 2. **Install dependencies**:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -43,11 +44,15 @@ from touchpad_interface import (
 )
 
 APP_DIR = Path(__file__).resolve().parent
-UI_INDEX = APP_DIR / "ui" / "index.html"
-DATA_FILE = APP_DIR / "swim_data.json"
-MEET_FILE = APP_DIR / "meet_data.json"
-AUDIT_FILE = APP_DIR / "swim_audit.log"
-TEMPLATE_FILE = APP_DIR / "participants_template.csv"
+# Frozen (.exe) builds: bundled assets live in _MEIPASS, but user data must
+# persist beside the executable — never in PyInstaller's temp extraction dir.
+BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
+DATA_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else APP_DIR
+UI_INDEX = BUNDLE_DIR / "ui" / "index.html"
+DATA_FILE = DATA_DIR / "swim_data.json"
+MEET_FILE = DATA_DIR / "meet_data.json"
+AUDIT_FILE = DATA_DIR / "swim_audit.log"
+TEMPLATE_FILE = BUNDLE_DIR / "participants_template.csv"
 
 
 class SwimMeetApi:

@@ -354,7 +354,7 @@ const actions = {
     els.modalBackdrop.classList.remove("open"); applyState(res.state); if (res.message) showToast(res.message);
   },
 };
-async function refreshFromApi() { const lbE = els.lbEvent?.value || "All", lbA = els.lbAge?.value || "All"; applyState(await call("get_state", lbE, lbA)); }
+async function refreshFromApi() { const lbE = els.lbEvent?.value || "All", lbA = els.lbAge?.value || "All"; const res = await call("get_state", lbE, lbA); if (res?.participants) { applyState(res); return true; } return false; }
 
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
@@ -431,9 +431,10 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- init ---------- */
-let started = false;
+let initRunning = false, initDone = false, listenersDone = false, clockStarted = false;
 async function init() {
-  if (started) return; started = true;
+  if (initRunning || initDone) return;
+  initRunning = true;
   ["raceBadge","padBadge","ledClock","startBtn","toast","searchInput","filterEvent","filterAge","lbEvent","lbAge","heatEvent","heatNum",
    "swimmersBody","leaderboardBody","poolDeck","hwLog","selectedBar","selectedName","selectedMeta","serialBtn","udpBtn",
    "comPort","baudRate","udpPort","tcpPort","tcpBtn","lockoutMs","overwriteTouch","statTotal","statFinished","statPending","tabPill","padGrid",
@@ -441,6 +442,7 @@ async function init() {
    "modalBackdrop","modalTitle","fBib","fName","fTeam","fAge","fEvent","fHeat","fLane","fStatus","tMin","tSec","tCs","tQuick"].forEach(id => els[id] = $(id));
 
   renderSimPads(8);
+  if (!listenersDone) { listenersDone = true;
   els.searchInput.addEventListener("input", renderSwimmers);
   els.filterEvent.addEventListener("change", renderSwimmers);
   els.filterAge.addEventListener("change", renderSwimmers);
@@ -454,19 +456,26 @@ async function init() {
   els.tQuick.addEventListener("input", syncFromQuick);
   els.modalBackdrop.addEventListener("click", (e) => { if (e.target === els.modalBackdrop) els.modalBackdrop.classList.remove("open"); });
   window.addEventListener("resize", movePill);
+  }
 
-  apiFn = window.pywebview?.api || null;
-  if (!apiFn) { // pywebview may inject its bridge just after DOMContentLoaded — give it a moment
+  // The pywebview bridge may appear after DOMContentLoaded (notably in the
+  // frozen .exe). Wait briefly, but never cache a failed first load — the
+  // pywebviewready listener re-runs init() until a state actually arrives.
+  apiFn = window.pywebview?.api || (apiFn && apiFn._demo ? null : apiFn) || null;
+  if (!apiFn) {
     await new Promise(r => setTimeout(r, 700));
     apiFn = window.pywebview?.api || null;
   }
   if (!apiFn) { apiFn = makeDemoApi(); apiFn._demo = true; }
-  await refreshFromApi();
+  const ok = await refreshFromApi();
+  if (!ok && !apiFn._demo) { initRunning = false; return; } // retry on pywebviewready
   if (!apiFn._demo) { const ports = await call("list_ports"); fillSelect("comPort", ports?.length ? ports : ["No COM ports found"]); }
   else fillSelect("comPort", ["No COM ports found"]);
   movePill();
-  requestAnimationFrame(() => { movePill(); requestAnimationFrame(clockLoop); });
+  if (!clockStarted) { clockStarted = true; requestAnimationFrame(() => { movePill(); requestAnimationFrame(clockLoop); }); }
+  initDone = true;
+  initRunning = false;
 }
-window.addEventListener("pywebviewready", init);
+window.addEventListener("pywebviewready", () => { if (apiFn && apiFn._demo) initDone = false; init(); });
 document.addEventListener("DOMContentLoaded", init);
 if (document.readyState !== "loading") init();
