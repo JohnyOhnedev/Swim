@@ -1,4 +1,21 @@
-# Swim Meet Pro
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=wavy&color=0:0b1220,55:0e7490,100:06b6d4&height=180&section=header&text=Swim%20Meet%20Pro&fontSize=46&fontColor=ffffff&fontAlignY=34&desc=Competition%20timing%20%7C%20Touchpads%20%7C%20Splits%20%7C%20Records&descAlignY=56&descSize=15&animation=fadeIn" alt="Swim Meet Pro" width="100%"/>
+
+[![Typing SVG](https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&pause=900&color=0891B2&center=true&vCenter=true&width=640&lines=Hardware+touchpad+timing+%F0%9F%8F%8A;Splits+%E2%80%A2+Meet+records+%E2%80%A2+Team+standings;One-click+Windows+.exe+%E2%80%94+no+Python+needed)](https://github.com/JohnyOhnedev/Swim/releases/latest)
+
+<a href="https://github.com/JohnyOhnedev/Swim/releases/latest"><img src="https://img.shields.io/github/v/release/JohnyOhnedev/Swim?style=for-the-badge&color=0891b2" alt="Latest release"/></a>
+<a href="https://github.com/JohnyOhnedev/Swim/releases/latest"><img src="https://img.shields.io/github/downloads/JohnyOhnedev/Swim/total?style=for-the-badge&color=0b1220" alt="Downloads"/></a>
+<img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"/>
+<img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows"/>
+
+<br/>
+
+<img src="assets/app-screenshot.png" alt="Swim Meet Pro — timing-desk console" width="920"/>
+
+### ▶ [Download SwimMeetPro.exe](https://github.com/JohnyOhnedev/Swim/releases/latest) — free, single file, no install
+
+</div>
 
 A Python desktop application for timing swimming competitions, capturing hardware touchpad finishes, managing rosters, and exporting official results to CSV, Excel (`.xlsx`), and printable HTML.
 
